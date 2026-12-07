@@ -1,0 +1,1082 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>秋晓轩の领地</title><description>No description</description><link>https://qiuxiaoxuan.com/</link><language>zh_CN</language><item><title>湖北武汉｜中国电信｜家庭宽带（500M/50M）｜Ultra Singapore｜2026年11月25日白天闲时及晚高峰</title><link>https://qiuxiaoxuan.com/posts/wuhan-telecom-ultra-singapore-network-test/</link><guid isPermaLink="true">https://qiuxiaoxuan.com/posts/wuhan-telecom-ultra-singapore-network-test/</guid><description>记录 2026 年 11 月 25 日白天闲时与晚高峰期间，湖北武汉中国电信 500M/50M 家庭宽带（CGNAT）IPv4 直连搬瓦工 Ultra Singapore（新加坡）的延迟、丢包、去回程路由、iperf3 吞吐量与实际业务体验实测数据。</description><pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;本次测试使用搬瓦工提供的 Ultra Singapore 测试机，主要记录武汉电信家宽至新加坡机房的 IPv4 直连网络表现。数据来自本人本地 Windows 电脑和 VPS Debian 的实测日志。测试不代表长期稳定性，也不代表其他地区、运营商或代理协议的表现。&lt;/p&gt;
+&lt;hr /&gt;
+&lt;h2&gt;一、基本信息与测试方法&lt;/h2&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;项目&lt;/th&gt;
+&lt;th&gt;说明&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;所在地区&lt;/td&gt;
+&lt;td&gt;湖北武汉&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;网络运营商&lt;/td&gt;
+&lt;td&gt;中国电信&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;网络类型&lt;/td&gt;
+&lt;td&gt;家庭宽带，CGNAT，无独立公网 IPv4&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;签约带宽&lt;/td&gt;
+&lt;td&gt;下行 500 Mbps / 上行 50 Mbps&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;测试机房&lt;/td&gt;
+&lt;td&gt;BandwagonHost Ultra Singapore（新加坡）&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;系统&lt;/td&gt;
+&lt;td&gt;本地 Windows；远端 Debian&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;测试工具&lt;/td&gt;
+&lt;td&gt;Windows Ping、NextTrace v1.4.0（Windows）/ v1.7.6（Debian）、MTR 0.95、iperf3 3.22.1（Windows 客户端）、Edge 浏览器及 SSH&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;测试方向&lt;/td&gt;
+&lt;td&gt;IPv4 直连；iperf3 正向为本地上传，Reverse 模式为本地下载&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;时区&lt;/td&gt;
+&lt;td&gt;北京时间（UTC+8）&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;时段&lt;/th&gt;
+&lt;th&gt;测试时间（北京时间）&lt;/th&gt;
+&lt;th&gt;说明&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;白天闲时&lt;/td&gt;
+&lt;td&gt;11月25日 16:07–16:21；16:23–16:30；17:26&lt;/td&gt;
+&lt;td&gt;正式 Ping / iperf3；手动回程；修复后补采 ICMP 去程&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰&lt;/td&gt;
+&lt;td&gt;11月25日 21:00–21:52&lt;/td&gt;
+&lt;td&gt;完整自动化测试及业务体验&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;深夜（补充）&lt;/td&gt;
+&lt;td&gt;11月26日 02:00–02:10&lt;/td&gt;
+&lt;td&gt;Ping、去回程完成；iperf3 连接被拒绝，后续项目停止&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;持续 Ping 每轮 300 个探测包；测速后另做 60 次 Ping。iperf3 四种模式各测试 3 轮，每轮 30 秒，采用接收端吞吐量（十进制 Mbps），以三轮中位数为主要比较指标，同时保留每轮原始值及平均值。白天测速间隔 10 秒，晚高峰 30 秒；因此并非完全同一脚本配置。晚高峰各阶段串行执行并设置冷却间隔，避免测试套件自身的并发负载干扰。&lt;/p&gt;
+&lt;p&gt;白天首次 NextTrace 因 Windows 参数不兼容仅输出帮助信息，故不作为路由证据；白天去程采用 17:26 修复后 Quick 模式的完整 ICMP 路由记录（不将 Quick 的 Ping 或测速计入正式统计）。Windows TCP 去程不兼容，晚高峰跳过该可选项。回程保留三种 NextTrace 和两种 MTR。&lt;/p&gt;
+&lt;hr /&gt;
+&lt;h2&gt;二、延迟与丢包&lt;/h2&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;时段&lt;/th&gt;
+&lt;th&gt;发送 / 接收&lt;/th&gt;
+&lt;th&gt;丢包率&lt;/th&gt;
+&lt;th&gt;最低 RTT&lt;/th&gt;
+&lt;th&gt;平均 RTT&lt;/th&gt;
+&lt;th&gt;最高 RTT&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;白天 16:07&lt;/td&gt;
+&lt;td&gt;300 / 300&lt;/td&gt;
+&lt;td&gt;0%&lt;/td&gt;
+&lt;td&gt;61 ms&lt;/td&gt;
+&lt;td&gt;62 ms&lt;/td&gt;
+&lt;td&gt;64 ms&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰 21:00&lt;/td&gt;
+&lt;td&gt;300 / 300&lt;/td&gt;
+&lt;td&gt;0%&lt;/td&gt;
+&lt;td&gt;62 ms&lt;/td&gt;
+&lt;td&gt;62 ms&lt;/td&gt;
+&lt;td&gt;64 ms&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;深夜 02:00（补充）&lt;/td&gt;
+&lt;td&gt;300 / 300&lt;/td&gt;
+&lt;td&gt;0%&lt;/td&gt;
+&lt;td&gt;61 ms&lt;/td&gt;
+&lt;td&gt;62 ms&lt;/td&gt;
+&lt;td&gt;67 ms&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;白天测速后&lt;/td&gt;
+&lt;td&gt;60 / 60&lt;/td&gt;
+&lt;td&gt;0%&lt;/td&gt;
+&lt;td&gt;62 ms&lt;/td&gt;
+&lt;td&gt;62 ms&lt;/td&gt;
+&lt;td&gt;64 ms&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰测速后&lt;/td&gt;
+&lt;td&gt;60 / 60&lt;/td&gt;
+&lt;td&gt;0%&lt;/td&gt;
+&lt;td&gt;62 ms&lt;/td&gt;
+&lt;td&gt;63 ms&lt;/td&gt;
+&lt;td&gt;64 ms&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;以上平均值采用 Windows Ping 自带统计（整数毫秒）。白天与晚高峰初始 Ping 均为 0/300 丢失，平均 RTT 均为 62 ms；深夜结果相近。三组初始测试共 900 次，均收到回复。但这只是对应采样窗口内的 ICMP 往返表现，不代表全天或 TCP 业务零丢包。&lt;/p&gt;
+&lt;hr /&gt;
+&lt;h2&gt;三、去程路由（武汉电信 → Ultra Singapore）&lt;/h2&gt;
+&lt;p&gt;两次有效 ICMP 路由均在第 16 跳抵达 VPS。观察到武汉 AS4134、电信广州 CN2（59.43 网段）、香港 CTGNet、新加坡 CTGNet、IT7 Networks（AS25820）等节点。白天补采目标 RTT 63.19 / 63.25 / 63.67 ms；晚高峰为 64.14 / 63.37 / 63.09 ms，主要可见路径一致。&lt;/p&gt;
+&lt;p&gt;个别 IP 的地理库、反向域名及 RTT 标注存在冲突，尤其第 15 跳显示洛杉矶而下一跳新加坡仅约 63 ms；不能据此认定实际流量绕行美国。路由中间节点的高 RTT 或不响应也不等于目标节点的实际高延迟或丢包。&lt;/p&gt;
+&lt;h3&gt;白天去程（17:26 补采，ICMP）&lt;/h3&gt;
+&lt;pre&gt;&lt;code&gt;traceroute to 185.180.*.*, 30 hops max, 52 bytes payload, ICMP mode
+1   192.168.*.*     *                         RFC1918
+                                              0.53 ms / 0.50 ms / 0.51 ms
+2   100.66.*.*     *                         RFC6598
+                                              2.58 ms / 3.96 ms / 2.28 ms
+3   *
+4   *
+5   202.97.42.174   AS4134   [CHINANET-BB]    中国 湖北 武汉  en.chinatelecom.com.cn  电信
+                                              54.15 ms / * ms / * ms
+6   59.43.146.29    *        [CN2-BackBone]   中国 广东 广州  chinatelecom.cn  电信
+                                              22.73 ms / 22.54 ms / 22.09 ms
+7   *
+8   *
+9   203.22.178.89   *        [CTG-CN]         中国 香港  CN2-CTG CTGNet
+                                              89.63 ms / * ms / * ms
+10  69.194.166.118  *                         中国 香港   电信/CTGNet
+                                              39.15 ms / 88.98 ms / * ms
+11  69.194.165.90   *                         新加坡    电信/CTGNet
+    SG.SGP.CTGNet                             72.01 ms / 71.50 ms / 70.71 ms
+12  69.194.166.246  *                         新加坡     电信
+    ID.JKT.CTGNet                             82.84 ms / 85.44 ms / 82.50 ms
+13  *
+14  *
+15  142.0.32.103    AS25820                   美国 加利福尼亚州 洛杉矶  it7.net
+    verge-103.as25820.net                     235.21 ms / 284.18 ms / * ms
+16  185.180.*.*  AS25820                   新加坡    it7.net
+    185.180.*.*               63.19 ms / 63.25 ms / 63.67 ms
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h3&gt;晚高峰去程（21:05，ICMP）&lt;/h3&gt;
+&lt;pre&gt;&lt;code&gt;traceroute to 185.180.*.*, 30 hops max, 52 bytes payload, ICMP mode
+1   192.168.*.*     *                         RFC1918
+                                              0.95 ms / 0.96 ms / 0.83 ms
+2   100.66.*.*     *                         RFC6598
+                                              3.17 ms / 3.21 ms / 3.97 ms
+3   *
+4   *
+5   202.97.42.174   AS4134   [CHINANET-BB]    中国 湖北 武汉  en.chinatelecom.com.cn  电信
+                                              4.54 ms / 5.48 ms / 13.07 ms
+6   59.43.146.29    *        [CN2-BackBone]   中国 广东 广州  chinatelecom.cn  电信
+                                              21.92 ms / 22.14 ms / 22.11 ms
+7   59.43.22.33     *        [CN2-BackBone]   中国 广东 广州  chinatelecom.cn  电信
+                                              75.41 ms / * ms / * ms
+8   59.43.250.110   *        [CN2-Global]     中国 广东 广州  chinatelecom.cn  电信
+                                              87.89 ms / * ms / * ms
+9   203.22.178.89   *        [CTG-CN]         中国 香港  CN2-CTG CTGNet
+    CTCN2.CN.HKG.CTGNet                       41.50 ms / 40.05 ms / 39.96 ms
+10  69.194.166.118  *                         中国 香港   电信/CTGNet
+                                              38.80 ms / * ms / * ms
+11  69.194.165.90   *                         新加坡    电信/CTGNet
+                                              73.16 ms / 72.52 ms / * ms
+12  69.194.166.246  *                         新加坡     电信
+                                              82.00 ms / 83.78 ms / 82.83 ms
+13  *
+14  *
+15  142.0.32.103    AS25820                   美国 加利福尼亚州 洛杉矶  it7.net
+    verge-103.as25820.net                     235.98 ms / 236.76 ms / 270.80 ms
+16  185.180.*.*  AS25820                   新加坡    it7.net
+                                              64.14 ms / 63.37 ms / 63.09 ms
+&lt;/code&gt;&lt;/pre&gt;
+&lt;hr /&gt;
+&lt;h2&gt;四、回程路由（Ultra Singapore → 武汉电信）&lt;/h2&gt;
+&lt;p&gt;本地采用 CGNAT，VPS 以 SSH 连接所观察到的武汉电信公网出口 &lt;code&gt;27.17.*.*&lt;/code&gt; 为目标。三个时段均可追踪至第 13 跳武汉武昌电信节点 &lt;code&gt;27.16.255.32&lt;/code&gt;，但目标出口没有响应，无法完整追踪至家庭终端。第三方 HTTPS 公网 IP 查询失败，不影响通过 SSH 获取回程目标。&lt;/p&gt;
+&lt;p&gt;白天和晚高峰回程均观察到新加坡中国电信/CTGNet、CN2 入境广州，再经 AS4134（163 骨干网）及武汉电信城域网。UDP 探测显示的国内骨干段较完整，以下提供逐跳明细（其他协议结果另有原始日志）。可以确认双向可见 CN2 与 CTGNet 优化路径，但不能单凭 traceroute 判断具体 CN2 GIA 产品等级。回程第 3 跳被地理库标为阿姆斯特丹，但 RTT 约 1 ms，且晚高峰反向域名含 &lt;code&gt;sg&lt;/code&gt;；该地理标注不宜视为实际绕行证据。&lt;/p&gt;
+&lt;h3&gt;白天回程（16:23 起，UDP）&lt;/h3&gt;
+&lt;pre&gt;&lt;code&gt;185.180.*.* -&amp;gt; 27.17.*.*, 30 hops max, 28 byte packets, UDP mode
+1   *
+2   10.39.1.32      *                         RFC1918
+                                              0.43 ms / 0.25 ms / 0.54 ms
+3   142.0.32.62     AS25820                   荷兰 北荷兰省 阿姆斯特丹  it7.net
+                                              0.76 ms / 1.02 ms / 0.77 ms
+4   203.144.106.89  *                         新加坡     电信
+                                              1.12 ms / 1.10 ms / 1.13 ms
+5   69.194.166.125  *                         新加坡     电信
+    SG.SGP.CTGNet                             1.96 ms / 2.24 ms / 1.97 ms
+6   183.91.36.90    *        [APNIC-AP]       中国 香港    电信
+                                              11.04 ms / 1.93 ms / 2.68 ms
+7   203.22.180.98   *        [CTG-CN]         新加坡    CTGNet
+    CTCN2.SG.SGP.CTGNet                       39.39 ms / 39.34 ms / 39.34 ms
+8   59.43.250.49    *        [CN2-Global]     中国 广东 广州  chinatelecom.cn  电信
+                                              40.67 ms / 40.70 ms / 40.60 ms
+9   59.43.130.101   *        [CN2-BackBone]   中国 广东 广州  chinatelecom.cn  电信
+                                              43.02 ms / 43.03 ms / 43.09 ms
+10  202.97.43.81    AS4134   [CHINANET-BB]    中国 广东 广州  en.chinatelecom.com.cn  电信
+                                              42.38 ms / * ms / * ms
+11  202.97.16.234   AS4134   [CHINANET-BB]    中国 湖北 武汉  en.chinatelecom.com.cn
+                                              62.41 ms / 62.26 ms / 64.22 ms
+12  27.16.253.210   AS4134                    中国 湖北省 武汉市  en.chinatelecom.com.cn  电信
+                                              61.47 ms / 60.81 ms / 60.78 ms
+13  27.16.255.32    AS4134                    中国 湖北 武汉市 武昌 en.chinatelecom.com.cn  电信
+                                              63.71 ms / 63.89 ms / 63.63 ms
+14  *
+15  *
+16  *
+17  *
+18  *
+19  *
+20  *
+21  *
+22  *
+23  *
+24  *
+25  *
+26  *
+27  *
+28  *
+29  *
+30  *
+Trace Stopped: Maximum Hops Reached at Hop 30 (No Destination Response)
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h3&gt;晚高峰回程（21:06，UDP）&lt;/h3&gt;
+&lt;pre&gt;&lt;code&gt;185.180.*.* -&amp;gt; 27.17.*.*, 30 hops max, 28 byte packets, UDP mode
+1   *
+2   10.39.1.32      *                         RFC1918
+                                              0.31 ms / 0.45 ms / 0.31 ms
+3   142.0.32.62     AS25820                   荷兰 北荷兰省 阿姆斯特丹  it7.net
+    sg-eqsg1-e1-1701-r.it7.net                0.87 ms / 1.10 ms / 0.79 ms
+4   203.144.106.89  *                         新加坡     电信
+                                              1.33 ms / 1.08 ms / 1.18 ms
+5   69.194.166.125  *                         新加坡     电信
+                                              1.83 ms / 5.11 ms / 1.80 ms
+6   69.194.169.238  *                         新加坡
+    SG.SGP.CTGNet                             8.10 ms / 6.08 ms / 2.03 ms
+7   203.22.180.102  *        [CTG-CN]         新加坡    CTGNet
+                                              41.61 ms / 41.50 ms / 42.32 ms
+8   59.43.250.113   *        [CN2-Global]     中国 广东 广州  chinatelecom.cn  电信
+                                              47.16 ms / 45.51 ms / 45.23 ms
+9   59.43.16.181    *        [CN2-BackBone]   中国 广东 广州  chinatelecom.cn  电信
+                                              46.66 ms / 46.63 ms / 46.74 ms
+10  202.97.43.81    AS4134   [CHINANET-BB]    中国 广东 广州  en.chinatelecom.com.cn  电信
+                                              45.90 ms / 45.66 ms / 45.76 ms
+11  202.97.13.198   AS4134   [CHINANET-BB]    中国 湖北 武汉  en.chinatelecom.com.cn  电信
+                                              59.77 ms / 59.95 ms / 59.81 ms
+12  27.16.252.254   AS137266                  中国 湖北省 武汉市   电信
+                                              61.89 ms / 61.75 ms / 61.83 ms
+13  27.16.255.32    AS4134                    中国 湖北 武汉市 武昌 en.chinatelecom.com.cn  电信
+                                              63.37 ms / 63.82 ms / 68.55 ms
+14  *
+15  *
+16  *
+17  *
+18  *
+19  *
+20  *
+21  *
+22  *
+23  *
+24  *
+25  *
+26  *
+27  *
+28  *
+29  *
+30  *
+Trace Stopped: Maximum Hops Reached at Hop 30 (No Destination Response)
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h3&gt;回程 MTR 对比（各 100 轮）&lt;/h3&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;时段 / 协议&lt;/th&gt;
+&lt;th&gt;第 13 跳探测丢包率&lt;/th&gt;
+&lt;th&gt;最低 RTT&lt;/th&gt;
+&lt;th&gt;平均 RTT&lt;/th&gt;
+&lt;th&gt;最高 RTT&lt;/th&gt;
+&lt;th&gt;标准差&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;白天 ICMP&lt;/td&gt;
+&lt;td&gt;20%&lt;/td&gt;
+&lt;td&gt;61.1&lt;/td&gt;
+&lt;td&gt;61.6&lt;/td&gt;
+&lt;td&gt;70.4&lt;/td&gt;
+&lt;td&gt;1.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰 ICMP&lt;/td&gt;
+&lt;td&gt;49%&lt;/td&gt;
+&lt;td&gt;61.1&lt;/td&gt;
+&lt;td&gt;61.4&lt;/td&gt;
+&lt;td&gt;63.2&lt;/td&gt;
+&lt;td&gt;0.3&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;深夜 ICMP&lt;/td&gt;
+&lt;td&gt;0%&lt;/td&gt;
+&lt;td&gt;61.1&lt;/td&gt;
+&lt;td&gt;61.7&lt;/td&gt;
+&lt;td&gt;67.0&lt;/td&gt;
+&lt;td&gt;0.7&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;白天 TCP&lt;/td&gt;
+&lt;td&gt;0%&lt;/td&gt;
+&lt;td&gt;59.5&lt;/td&gt;
+&lt;td&gt;368.7&lt;/td&gt;
+&lt;td&gt;4179&lt;/td&gt;
+&lt;td&gt;748.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰 TCP&lt;/td&gt;
+&lt;td&gt;19%&lt;/td&gt;
+&lt;td&gt;59.5&lt;/td&gt;
+&lt;td&gt;1146&lt;/td&gt;
+&lt;td&gt;7195&lt;/td&gt;
+&lt;td&gt;1710.9&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;深夜 TCP&lt;/td&gt;
+&lt;td&gt;0%&lt;/td&gt;
+&lt;td&gt;59.4&lt;/td&gt;
+&lt;td&gt;62.9&lt;/td&gt;
+&lt;td&gt;77.7&lt;/td&gt;
+&lt;td&gt;3.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;上表延迟单位为 ms，统计对象为最后一个响应的路由器，并非家庭终端。ICMP MTR 的成功响应 RTT 约 61–62 ms；晚高峰第 13 跳响应率降低，TCP MTR 出现数秒级异常响应。中间节点丢包并不持续传递至后续节点，可能受 ICMP 响应限速、探测机制、路径变化等影响。由于目标出口始终不响应，无法据此确定实际回程端到端丢包率。结合本地到 VPS 的 Ping 和 SSH 心跳，本次不将这些探测异常直接认定为真实业务丢包。&lt;/p&gt;
+&lt;h3&gt;白天 ICMP MTR 明细（原日志 UTC+9，换算北京时间 16:28）&lt;/h3&gt;
+&lt;pre&gt;&lt;code&gt;Start: 2026-11-25T17:28:15+0900
+HOST: VPS            Loss%   Snt   Last   Avg  Best  Wrst StDev
+  1.|-- 10.39.0.1       0.0%   100   12.7  19.5   2.2 105.3  12.8
+  2.|-- 10.39.1.32      0.0%   100    0.5   0.6   0.2  14.0   1.7
+  3.|-- 142.0.32.62     0.0%   100    1.0   1.1   0.7  12.7   1.4
+  4.|-- 203.144.106.89  0.0%   100    1.2   1.2   1.0   4.0   0.4
+  5.|-- 69.194.166.193  2.0%   100    1.9   2.6   1.7  20.6   2.9
+  6.|-- 183.91.36.90    3.0%   100    1.8   2.9   1.8  18.6   3.3
+  7.|-- 203.22.180.98  32.0%   100   39.5  39.6  39.2  49.1   1.3
+  8.|-- 59.43.250.53   22.0%   100   42.8  43.0  42.5  51.8   1.1
+  9.|-- 59.43.130.125   1.0%   100   42.1  42.5  42.0  79.5   3.7
+ 10.|-- 202.97.43.81   70.0%   100   42.4  42.4  42.4  42.6   0.1
+ 11.|-- 202.97.29.66   99.0%   100   61.2  61.2  61.2  61.2   0.0
+ 12.|-- ???            100.0   100    0.0   0.0   0.0   0.0   0.0
+ 13.|-- 27.16.255.32   20.0%   100   61.4  61.6  61.1  70.4   1.1
+ 14.|-- ???            100.0   100    0.0   0.0   0.0   0.0   0.0
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h3&gt;晚高峰 ICMP MTR 明细（21:08）&lt;/h3&gt;
+&lt;pre&gt;&lt;code&gt;Start: 2026-11-25T21:08:01+0800
+HOST: VPS            Loss%   Snt   Last   Avg  Best  Wrst StDev
+  1.|-- 10.39.0.1       0.0%   100   13.6  20.1   2.9 140.4  18.5
+  2.|-- 10.39.1.32      0.0%   100    0.6   0.9   0.2  24.4   2.9
+  3.|-- 142.0.32.62     0.0%   100    1.0   1.7   0.7  24.7   3.7
+  4.|-- 203.144.106.89  0.0%   100    1.1   1.6   1.0  17.0   2.1
+  5.|-- 69.194.166.193  5.0%   100    1.9   2.1   1.7   6.9   0.7
+  6.|-- 183.91.36.90    0.0%   100    2.0   4.6   1.9  22.1   4.9
+  7.|-- 203.22.180.98  44.0%   100   39.2  39.6  39.1  50.2   1.6
+  8.|-- 59.43.250.53   19.0%   100   42.7  42.8  42.5  44.6   0.4
+  9.|-- 59.43.130.125   0.0%   100   42.2  42.2  42.0  46.4   0.5
+ 10.|-- 202.97.43.81   69.0%   100   42.5  42.8  42.4  46.5   0.9
+ 11.|-- 202.97.29.66   97.0%   100   61.2  61.2  61.2  61.4   0.1
+ 12.|-- 27.16.253.98   97.0%   100   59.5  62.8  59.5  69.0   5.4
+ 13.|-- 27.16.255.32   49.0%   100   61.3  61.4  61.1  63.2   0.3
+ 14.|-- ???            100.0   100    0.0   0.0   0.0   0.0   0.0
+&lt;/code&gt;&lt;/pre&gt;
+&lt;hr /&gt;
+&lt;h2&gt;五、单线程及多线程速度测试&lt;/h2&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;时段&lt;/th&gt;
+&lt;th&gt;模式&lt;/th&gt;
+&lt;th&gt;第 1 轮&lt;/th&gt;
+&lt;th&gt;第 2 轮&lt;/th&gt;
+&lt;th&gt;第 3 轮&lt;/th&gt;
+&lt;th&gt;平均值&lt;/th&gt;
+&lt;th&gt;中位数&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;白天&lt;/td&gt;
+&lt;td&gt;单线程上传&lt;/td&gt;
+&lt;td&gt;45.31&lt;/td&gt;
+&lt;td&gt;45.54&lt;/td&gt;
+&lt;td&gt;44.04&lt;/td&gt;
+&lt;td&gt;44.96&lt;/td&gt;
+&lt;td&gt;45.31&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰&lt;/td&gt;
+&lt;td&gt;单线程上传&lt;/td&gt;
+&lt;td&gt;46.77&lt;/td&gt;
+&lt;td&gt;47.50&lt;/td&gt;
+&lt;td&gt;4.18&lt;/td&gt;
+&lt;td&gt;32.82&lt;/td&gt;
+&lt;td&gt;46.77&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;白天&lt;/td&gt;
+&lt;td&gt;单线程下载&lt;/td&gt;
+&lt;td&gt;340.54&lt;/td&gt;
+&lt;td&gt;181.79&lt;/td&gt;
+&lt;td&gt;280.19&lt;/td&gt;
+&lt;td&gt;267.51&lt;/td&gt;
+&lt;td&gt;280.19&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰&lt;/td&gt;
+&lt;td&gt;单线程下载&lt;/td&gt;
+&lt;td&gt;288.07&lt;/td&gt;
+&lt;td&gt;300.03&lt;/td&gt;
+&lt;td&gt;135.70&lt;/td&gt;
+&lt;td&gt;241.26&lt;/td&gt;
+&lt;td&gt;288.07&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;白天&lt;/td&gt;
+&lt;td&gt;八线程上传&lt;/td&gt;
+&lt;td&gt;46.21&lt;/td&gt;
+&lt;td&gt;46.00&lt;/td&gt;
+&lt;td&gt;46.04&lt;/td&gt;
+&lt;td&gt;46.09&lt;/td&gt;
+&lt;td&gt;46.04&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰&lt;/td&gt;
+&lt;td&gt;八线程上传&lt;/td&gt;
+&lt;td&gt;47.52&lt;/td&gt;
+&lt;td&gt;47.64&lt;/td&gt;
+&lt;td&gt;47.74&lt;/td&gt;
+&lt;td&gt;47.63&lt;/td&gt;
+&lt;td&gt;47.64&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;白天&lt;/td&gt;
+&lt;td&gt;八线程下载&lt;/td&gt;
+&lt;td&gt;559.73&lt;/td&gt;
+&lt;td&gt;533.28&lt;/td&gt;
+&lt;td&gt;522.36&lt;/td&gt;
+&lt;td&gt;538.45&lt;/td&gt;
+&lt;td&gt;533.28&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰&lt;/td&gt;
+&lt;td&gt;八线程下载&lt;/td&gt;
+&lt;td&gt;560.87&lt;/td&gt;
+&lt;td&gt;549.88&lt;/td&gt;
+&lt;td&gt;540.77&lt;/td&gt;
+&lt;td&gt;550.51&lt;/td&gt;
+&lt;td&gt;549.88&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;单位均为 Mbps，白天与晚高峰各 12 次正式测速全部取得有效接收端数据。&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;测速模式&lt;/th&gt;
+&lt;th&gt;白天中位数（Mbps）&lt;/th&gt;
+&lt;th&gt;晚高峰中位数（Mbps）&lt;/th&gt;
+&lt;th&gt;晚高峰相对白天&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;单线程上传&lt;/td&gt;
+&lt;td&gt;45.31&lt;/td&gt;
+&lt;td&gt;46.77&lt;/td&gt;
+&lt;td&gt;+3.2%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;单线程下载&lt;/td&gt;
+&lt;td&gt;280.19&lt;/td&gt;
+&lt;td&gt;288.07&lt;/td&gt;
+&lt;td&gt;+2.8%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;八线程上传&lt;/td&gt;
+&lt;td&gt;46.04&lt;/td&gt;
+&lt;td&gt;47.64&lt;/td&gt;
+&lt;td&gt;+3.5%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;八线程下载&lt;/td&gt;
+&lt;td&gt;533.28&lt;/td&gt;
+&lt;td&gt;549.88&lt;/td&gt;
+&lt;td&gt;+3.1%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;八线程下载白天为 522.36–559.73 Mbps，晚高峰为 540.77–560.87 Mbps，均达到或超过 500 Mbps 签约下行；可能与接入侧带宽配置余量有关，不能据此推断套餐承诺更高带宽。八线程上传均在约 46–48 Mbps，接近签约 50 Mbps。&lt;/p&gt;
+&lt;p&gt;单线程表现有波动：晚高峰第三轮上传仅 4.18 Mbps，下载仅 135.70 Mbps，晚高峰单线程上传平均值降至 32.82 Mbps，低于白天 44.96 Mbps。虽然晚高峰中位数未下降，但不能忽略单连接短时降速。下载侧 iperf3 发送端记录到 TCP 重传（见下表），不能用重传次数直接换算丢包率；上传侧客户端日志未提供对应发送端重传字段。&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;时段&lt;/th&gt;
+&lt;th&gt;模式&lt;/th&gt;
+&lt;th&gt;第 1 轮重传&lt;/th&gt;
+&lt;th&gt;第 2 轮重传&lt;/th&gt;
+&lt;th&gt;第 3 轮重传&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;白天&lt;/td&gt;
+&lt;td&gt;单线程下载&lt;/td&gt;
+&lt;td&gt;3369&lt;/td&gt;
+&lt;td&gt;1899&lt;/td&gt;
+&lt;td&gt;3818&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;白天&lt;/td&gt;
+&lt;td&gt;八线程下载&lt;/td&gt;
+&lt;td&gt;9788&lt;/td&gt;
+&lt;td&gt;13645&lt;/td&gt;
+&lt;td&gt;13728&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰&lt;/td&gt;
+&lt;td&gt;单线程下载&lt;/td&gt;
+&lt;td&gt;3473&lt;/td&gt;
+&lt;td&gt;2843&lt;/td&gt;
+&lt;td&gt;2438&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;晚高峰&lt;/td&gt;
+&lt;td&gt;八线程下载&lt;/td&gt;
+&lt;td&gt;15730&lt;/td&gt;
+&lt;td&gt;9544&lt;/td&gt;
+&lt;td&gt;5777&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;深夜 02:10 的首项 iperf3 测试返回 &lt;code&gt;Connection refused&lt;/code&gt;，后续测速停止。具体原因未确认，不能将失败视为 0 Mbps 或作为夜间线路拥堵的证据；深夜无有效吞吐量数据，仅作为 Ping / 路由补充。&lt;/p&gt;
+&lt;hr /&gt;
+&lt;h2&gt;六、实际业务体验（晚高峰 21:25–21:52）&lt;/h2&gt;
+&lt;p&gt;以下均为自动化实测，使用 VPS 自建 HTTP 网页、测试文件与 MP4 视频，浏览器为 Microsoft Edge；SSH 使用持续应用层心跳。不是 YouTube、Netflix 等第三方平台测试，也不是主观体验描述。白天没有同等时长的正式业务测试，故不做业务指标跨时段对比。&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;项目&lt;/th&gt;
+&lt;th&gt;实测结果&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;网页访问&lt;/td&gt;
+&lt;td&gt;10/10 成功（HTTP 200），图片与脚本均加载成功&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;网页 load 时间&lt;/td&gt;
+&lt;td&gt;平均 447.39 ms；范围 429.90–467.50 ms；中位数 445.30 ms&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;TTFB&lt;/td&gt;
+&lt;td&gt;平均 62.28 ms；范围 60.40–64.50 ms&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;HTTP 文件下载&lt;/td&gt;
+&lt;td&gt;500,000,000 字节（500 MB），12.394825 秒，322.72 Mbps，HTTP 200&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;视频播放&lt;/td&gt;
+&lt;td&gt;1280×720，实际墙钟 600.19 秒，媒体时间推进 599.75 秒&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;视频首帧&lt;/td&gt;
+&lt;td&gt;435.80 ms&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;视频缓冲与掉帧&lt;/td&gt;
+&lt;td&gt;缓冲 0 次 / 0 秒；总帧数 14,398，掉帧 0&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;SSH 心跳&lt;/td&gt;
+&lt;td&gt;180/180 成功；持续 900.99 秒；本次未观察到断连&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;SSH 心跳 RTT&lt;/td&gt;
+&lt;td&gt;平均 61.44 ms；最低 60.11 ms；最高 62.85 ms&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;SSH 建连（脚本记录）&lt;/td&gt;
+&lt;td&gt;808.13 ms&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;网页测试为轻量静态页面，不能等同于复杂网站的加载性能；视频测试仅代表自建 720P MP4 在该采样窗口的播放表现。HTTP 文件成功完整下载；临时服务关闭确认成功。SSH 15 分钟心跳全部通过，表现稳定。&lt;/p&gt;
+&lt;hr /&gt;
+&lt;h2&gt;七、白天与晚高峰对比及总体评价&lt;/h2&gt;
+&lt;p&gt;在本次单日样本中，白天和晚高峰 Ping 平均 RTT 均为 62 ms、0% 探测丢包，主要路由均经过 CN2 与 CTGNet。晚高峰八线程下载中位数 549.88 Mbps，相比白天 533.28 Mbps 略高；多线程上传接近签约带宽。多连接传输表现较好，适合大文件下载等场景。&lt;/p&gt;
+&lt;p&gt;需要注意晚高峰单线程第三轮出现明显降速、下载侧存在 TCP 重传，以及 MTR 的探测响应异常。对于依赖单连接持续吞吐量的业务，应关注稳定性而非仅看峰值。晚高峰自建网页、720P 视频和 SSH 心跳表现良好，但只有一次正式业务体验测试，不能外推长期或其他平台表现。&lt;/p&gt;
+&lt;p&gt;测试由本地家宽和官方提供的测试 VPS 完成；保留全部成功、异常及失败数据，不将 Quick 模式的短时测速计入正式对比。公网源、目标地址已隐藏后两段；移除可能暴露完整地址的地图链接，未公开账号、SSH 登录信息或其他敏感凭据。&lt;/p&gt;
+</content:encoded></item><item><title>使用 MCSManager 搭建与管理 Minecraft 服务器保姆级教程</title><link>https://qiuxiaoxuan.com/posts/mcsm-minecraft-server-tutorial/</link><guid isPermaLink="true">https://qiuxiaoxuan.com/posts/mcsm-minecraft-server-tutorial/</guid><description>本教程详细介绍了如何使用开源轻量级服务器管理面板 MCSManager (MCSM) 快速搭建并管理你的 Minecraft 服务器，包含 Java 环境配置、面板安装、实例创建及外网联机等内容。</description><pubDate>Sun, 05 Jul 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;随着 Minecraft 的不断更新，越来越多的玩家倾向于拥有一个属于自己和好友的专属服务器。然而，命令行开服对新手不够友好，频繁的后台重启与文件管理也显得繁琐。&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;MCSManager (简称 MCSM)&lt;/strong&gt; 是一款开源、分布式、轻量级的网页端 Minecraft 服务端管理面板。它不仅支持控制台实时交互，还提供了简便的实例管理、计划任务（如自动备份、重启）以及多节点管理。&lt;/p&gt;
+&lt;p&gt;本文将带你从零开始，一步步在 Linux 或 Windows 上安装 MCSM 并成功运行你的 Minecraft 服务器。&lt;/p&gt;
+&lt;hr /&gt;
+&lt;h3&gt;一、 准备工作&lt;/h3&gt;
+&lt;p&gt;在搭建服务器之前，我们需要搞定两件事：&lt;strong&gt;选择运行环境&lt;/strong&gt;与&lt;strong&gt;安装 Java (JDK)&lt;/strong&gt;。&lt;/p&gt;
+&lt;h4&gt;1. 运行环境选择&lt;/h4&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;云服务器 (Linux 推荐)&lt;/strong&gt;：如腾讯云、阿里云等。系统推荐选择 &lt;strong&gt;Ubuntu 20.04/22.04 LTS&lt;/strong&gt; 或 &lt;strong&gt;Debian 11/12&lt;/strong&gt;。Linux 占用系统资源少，非常适合作为 24 小时运行的服务器。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;家用电脑 (Windows)&lt;/strong&gt;：如果你只想和三两好友开黑，且电脑配置尚可、能够长时间不关机，也可以直接在 Windows 本地开服。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h4&gt;2. Java 版本选择&lt;/h4&gt;
+&lt;p&gt;Minecraft 不同的版本对 Java (JDK) 的版本有严格的要求。请根据你计划运行的服务端版本选择：&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Minecraft 服务端版本&lt;/th&gt;
+&lt;th&gt;推荐 Zulu JDK 版本&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;1.7.10 - 1.12.2&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;Zulu JDK 8&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;1.16.5&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;Zulu JDK 11&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;1.17 - 1.17.1&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;Zulu JDK 16&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;1.18 - 1.20.4&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;Zulu JDK 17&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;1.20.5 及以上 (如 1.21)&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;Zulu JDK 21&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;blockquote&gt;
+&lt;p&gt;&lt;strong&gt;提示&lt;/strong&gt;：目前强烈建议安装 &lt;strong&gt;Azul Zulu JDK&lt;/strong&gt;（一款针对多平台深度优化的 OpenJDK 发行版，对 Minecraft 的运行效率和兼容性极佳）。如果你是 Linux 系统，可以使用官方源或包管理器进行安装，或者使用 MCSM 后面板内置的 Java 自动安装功能。&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;hr /&gt;
+&lt;h3&gt;二、 安装 MCSManager&lt;/h3&gt;
+&lt;p&gt;MCSManager 采用 &lt;strong&gt;Web 面板 (Panel)&lt;/strong&gt; + &lt;strong&gt;守护进程 (Daemon)&lt;/strong&gt; 的分布式架构。对于单机开服，我们直接在同一台机器上把两个部分都装好即可。&lt;/p&gt;
+&lt;h4&gt;1. Linux 一键安装 (推荐)&lt;/h4&gt;
+&lt;p&gt;打开终端，执行以下官方提供的一键安装脚本：&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;# 中文地区推荐使用 Gitee 镜像源一键安装
+wget -qO- https://gitee.com/mcsmanager/script/raw/master/setup_cn.sh | bash
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;如果连接 GitHub 更顺畅，可以使用 GitHub 镜像：&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;wget -qO- https://github.com/MCSManager/MCSManager/raw/master/release/setup.sh | bash
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;安装完成后，终端会输出面板的默认端口和启动状态。通常情况下：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Web 面板地址&lt;/strong&gt;：&lt;code&gt;http://你的服务器IP:23333&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;默认管理员账号&lt;/strong&gt;：&lt;code&gt;admin&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;默认管理员密码&lt;/strong&gt;：&lt;code&gt;123456&lt;/code&gt; &lt;em&gt;(登录后请务必在第一时间修改密码！)&lt;/em&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;管理服务命令&lt;/strong&gt;：&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;systemctl start mcsm-web     # 启动 Web 服务
+systemctl start mcsm-daemon  # 启动守护进程服务
+systemctl enable mcsm-web    # 设置开机自启
+systemctl enable mcsm-daemon # 设置开机自启
+&lt;/code&gt;&lt;/pre&gt;
+&lt;h4&gt;2. Windows 安装方式&lt;/h4&gt;
+&lt;ol&gt;
+&lt;li&gt;访问 &lt;a href=&quot;https://mcsmanager.com/&quot;&gt;MCSManager 官网&lt;/a&gt; 或其 GitHub Release 页面，下载最新的 Windows 版压缩包（通常命名为 &lt;code&gt;MCSManager-vX.X.X_Win_x64.zip&lt;/code&gt;）。&lt;/li&gt;
+&lt;li&gt;将压缩包解压到一个不包含中文或空格的路径下（例如 &lt;code&gt;D:\mcsm&lt;/code&gt;）。&lt;/li&gt;
+&lt;li&gt;双击运行目录下的 &lt;code&gt;启动 Web 面板.bat&lt;/code&gt; 和 &lt;code&gt;启动守护进程.bat&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;保持弹出的命令行窗口不要关闭，使用浏览器访问 &lt;code&gt;http://localhost:23333&lt;/code&gt; 即可登录。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;hr /&gt;
+&lt;h3&gt;三、 登录面板并创建服务器&lt;/h3&gt;
+&lt;h4&gt;第一步：登录与基本配置&lt;/h4&gt;
+&lt;ol&gt;
+&lt;li&gt;打开浏览器输入 &lt;code&gt;http://你的服务器IP:23333&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;输入默认账号密码（&lt;code&gt;admin&lt;/code&gt; / &lt;code&gt;123456&lt;/code&gt;）进行登录，并按提示修改管理员密码。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h4&gt;第二步：创建服务器实例&lt;/h4&gt;
+&lt;ol&gt;
+&lt;li&gt;在左侧菜单栏点击 &lt;strong&gt;「应用实例」&lt;/strong&gt;，然后点击 &lt;strong&gt;「新建实例」&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;选择 &lt;strong&gt;「Minecraft 游戏服务端」&lt;/strong&gt; -&amp;gt; &lt;strong&gt;「Java 版游戏服务器」&lt;/strong&gt;（如果是手机版请选择基岩版）。&lt;/li&gt;
+&lt;li&gt;选择 &lt;strong&gt;「快速起步（引导创建）」&lt;/strong&gt; 或 &lt;strong&gt;「自定义创建」&lt;/strong&gt;：
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;快速起步&lt;/strong&gt;：你可以直接从官方推荐列表中选择常用的服务端核心（如 Paper, Purpur, Forge）和版本，面板会自动帮你下载并创建实例。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;自定义创建&lt;/strong&gt;：如果你已经自己准备好了 &lt;code&gt;.jar&lt;/code&gt; 服务端文件，可以上传到服务器中，然后在这里指定它的路径。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;li&gt;输入你的服务器名称，例如 &lt;code&gt;My Minecraft Server&lt;/code&gt;。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h4&gt;第三步：配置启动参数&lt;/h4&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Java 路径&lt;/strong&gt;：在实例设置中，找到 Java 路径。如果面板自动识别到了你之前安装的 Java，可以直接选择。如果没找到，可以手动指定 &lt;code&gt;java&lt;/code&gt; 或 &lt;code&gt;java.exe&lt;/code&gt; 的绝对路径。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;内存分配&lt;/strong&gt;：
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;最小内存&lt;/strong&gt;（初始化内存）建议不要设成和最大内存一样大，避免服务器一启动就过度占用整机物理内存。通常最小内存分配 &lt;code&gt;1G&lt;/code&gt; (1024M) 即可。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;最大内存&lt;/strong&gt;根据版本与玩家数进行分配：一般 1.20+ 的原版/轻量联机分配 &lt;code&gt;4G&lt;/code&gt; (4096M) 内存，如果是中大型 Mod 服，建议分配 &lt;code&gt;8G&lt;/code&gt; 以上。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;启动指令&lt;/strong&gt;：一般面板会自动生成，格式类似于 &lt;code&gt;java -Xms1024M -Xmx4096M -jar server.jar nogui&lt;/code&gt;。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h4&gt;第四步：接受 EULA 协议并首次启动&lt;/h4&gt;
+&lt;ol&gt;
+&lt;li&gt;点击 &lt;strong&gt;「开启实例」&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;首次启动通常会瞬间停止，并在控制台显示 &lt;code&gt;You need to agree to the EULA&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;返回实例管理，进入 &lt;strong&gt;「特定配置」&lt;/strong&gt; -&amp;gt; &lt;strong&gt;「Eula 配置文件」&lt;/strong&gt;，将协议改为 &lt;code&gt;true&lt;/code&gt;（或者在文件管理中打开 &lt;code&gt;eula.txt&lt;/code&gt; 修改为 &lt;code&gt;eula=true&lt;/code&gt;）。&lt;/li&gt;
+&lt;li&gt;再次点击 &lt;strong&gt;「开启实例」&lt;/strong&gt;，你将在控制台中看到世界生成进度，当显示 &lt;code&gt;Done (xxx s)! For help, type &quot;help&quot;&lt;/code&gt; 时，代表服务器已成功开启！&lt;/li&gt;
+&lt;/ol&gt;
+&lt;hr /&gt;
+&lt;h3&gt;四、 网络配置与外网联机&lt;/h3&gt;
+&lt;p&gt;服务器开好后，如何让朋友们连进来呢？这取决于你的网络环境：&lt;/p&gt;
+&lt;h4&gt;1. 云服务器 (公网 IP)&lt;/h4&gt;
+&lt;p&gt;如果你的服务器在阿里云、腾讯云上，你只需要在云服务商的后台配置&lt;strong&gt;安全组（Firewall / Security Group）&lt;/strong&gt;：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Minecraft 默认联机端口&lt;/strong&gt;：放行 &lt;code&gt;25565&lt;/code&gt;（协议：TCP）。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;MCSM 面板端口&lt;/strong&gt;：放行 &lt;code&gt;23333&lt;/code&gt;（TCP，用于浏览器访问 Web 页面）与 &lt;code&gt;24444&lt;/code&gt;（TCP/UDP，用于节点通信，如果是一机开服仅需放行 Web 端口）。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;玩家在游戏中添加服务器，输入 &lt;code&gt;服务器公网IP:25565&lt;/code&gt; 即可连入。&lt;/p&gt;
+&lt;h4&gt;2. 家用电脑开服 (无公网 IP)&lt;/h4&gt;
+&lt;p&gt;如果服务器开在自家电脑上，外网玩家是无法直接连接你的局域网 IP 的。你有以下两个解决方案：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;方案 A (有宽带公网IP)&lt;/strong&gt;：去路由器后台配置 &lt;strong&gt;DMZ 主机&lt;/strong&gt; 或 &lt;strong&gt;端口映射 (Port Forwarding)&lt;/strong&gt;，将本地电脑的 &lt;code&gt;25565&lt;/code&gt; 映射到外网，配合 DDNS（动态域名解析）食用更佳。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;方案 B (无公网IP，最常用)&lt;/strong&gt;：使用内网穿透工具。例如：
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Sakura Frp (樱花穿透)&lt;/strong&gt;、&lt;strong&gt;ChmlFrp&lt;/strong&gt; 等公共穿透服务。&lt;/li&gt;
+&lt;li&gt;自己买一台便宜的云服务器，使用 &lt;strong&gt;FRP&lt;/strong&gt; 搭建专属内网穿透。&lt;/li&gt;
+&lt;li&gt;将穿透工具的本地端口设置为 &lt;code&gt;25565&lt;/code&gt;，然后将穿透服务商分配给你的公网域名和端口发给玩家即可。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;h3&gt;五、 进阶配置与优化建议&lt;/h3&gt;
+&lt;h4&gt;1. 关闭正版验证 (非正版玩家需要)&lt;/h4&gt;
+&lt;p&gt;如果联机的好友中有人使用的是非官方启动器，可能会遇到 &lt;code&gt;Failed to verify username!&lt;/code&gt;（无效的会话/未经验证的用户名）错误。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;解决方法&lt;/strong&gt;：在 MCSM 实例的 &lt;strong&gt;「文件管理」&lt;/strong&gt; 中，打开 &lt;code&gt;server.properties&lt;/code&gt; 文件。&lt;/li&gt;
+&lt;li&gt;找到 &lt;code&gt;online-mode&lt;/code&gt; 行，将值由 &lt;code&gt;true&lt;/code&gt; 改为 &lt;code&gt;false&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;保存文件并重启服务器。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;blockquote&gt;
+&lt;p&gt;&lt;em&gt;注：关闭正版验证后，建议在服务器中安装注册登录插件（如 AuthMe Reloaded），以防止玩家随意冒用他人的游戏 ID。&lt;/em&gt;&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;h4&gt;2. 自动备份任务&lt;/h4&gt;
+&lt;p&gt;游戏数据无价。你可以利用 MCSM 自带的计划任务来实现定时自动备份。&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;在左侧菜单点击 &lt;strong&gt;「计划任务」&lt;/strong&gt; -&amp;gt; &lt;strong&gt;「新建计划任务」&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;任务类型选择 &lt;strong&gt;「发送控制台指令」&lt;/strong&gt; 或 &lt;strong&gt;「备份实例文件」&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;设定每天凌晨（例如 04:00）自动发送指令 &lt;code&gt;/save-all&lt;/code&gt;，接着在 5 分钟后执行备份实例任务。&lt;/li&gt;
+&lt;li&gt;这样即使服务器意外崩坏或者遭遇玩家恶意破坏，也可以随时一键恢复到之前的状态。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h4&gt;3. 性能优化推荐&lt;/h4&gt;
+&lt;p&gt;原版 Minecraft 服务端（Vanilla）由于缺乏多线程优化，往往容易卡顿。强烈建议使用以下第三方优化服务端：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;PaperMC&lt;/strong&gt;：最经典的优化端，完美兼容 Bukkit/Spigot 插件，性能远胜原版。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Purpur&lt;/strong&gt;：在 Paper 基础上增加了极多自定义配置项。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Fabric&lt;/strong&gt;：装配高性能优化模组（如 Lithium、Krypton、FerriteCore）的绝佳选择，适合模组服。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;h3&gt;总结&lt;/h3&gt;
+&lt;p&gt;通过以上几个步骤，你已经成功借助 &lt;strong&gt;MCSManager&lt;/strong&gt; 搭建了一个易于管理的 Minecraft 服务器！MCSM 漂亮的图形化界面让服务器的维护工作变得十分轻松，无论是调整内存、修改配置文件还是重装服务器，都可以直接在浏览器中完成。&lt;/p&gt;
+&lt;p&gt;快去邀请你的小伙伴，开启属于你们的方块世界之旅吧！&lt;/p&gt;
+</content:encoded></item><item><title>CS2 常用指令</title><link>https://qiuxiaoxuan.com/posts/cs2-commands/</link><guid isPermaLink="true">https://qiuxiaoxuan.com/posts/cs2-commands/</guid><description>Counter-Strike 2 (CS2) 常用控制台指令与键位绑定，方便本地练习和作弊模式配置。</description><pubDate>Mon, 22 Jun 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h3&gt;核心作弊与练习指令&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;sv_cheats 1&lt;/code&gt; - 允许作弊模式&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;sv_infinite_ammo 1&lt;/code&gt; - 开启无限子弹/投掷物模式&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;sv_infinite_ammo 2&lt;/code&gt; - 开启无限弹匣/投掷物模式&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;投掷物练习&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;sv_grenade_trajectory_prac_pipreview 1&lt;/code&gt; - 开启投掷物轨迹预览&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;sv_grenade_trajectory_prac_trailtime 4&lt;/code&gt; - 设置投掷物轨迹显示时间为4秒&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;bind &quot;F8&quot; sv_rethrow_last_grenade&lt;/code&gt; - 绑定重现上一个投掷物到&quot;F8&quot;键&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;机器人 (Bot) 控制&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;bot_kick&lt;/code&gt; - 清除bot&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;bot_add&lt;/code&gt; - 添加一个bot&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;bot_add_t&lt;/code&gt; - 在T阵营添加一名bot&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;bot_add_ct&lt;/code&gt; - 在CT阵营添加一名bot&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;bot_stop 1&lt;/code&gt; - 禁止bot行动&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;游戏/回合管理&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;mp_restartgame 1&lt;/code&gt; - 1秒后重新开始游戏&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_freezetime 1&lt;/code&gt; - 设置每回合开始准备时间为1秒&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_ignore_round_win_conditions 1&lt;/code&gt; - 忽略回合胜利条件&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_warmup_end&lt;/code&gt; - 结束热身时间&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_roundtime 60&lt;/code&gt; - 休闲模式/死亡竞赛/军备竞赛60min回合时间&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_roundtime_defuse 60&lt;/code&gt; - 竞技/搭档模式60min回合时间&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_roundtime_hostage 60&lt;/code&gt; - 人质模式60min回合时间&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;经济与购买&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;mp_buy_anywhere 1&lt;/code&gt; - 允许在任何地方购买武器和装备&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_buytime 99999&lt;/code&gt; - 购买时间改成99999秒&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_maxmoney 99999&lt;/code&gt; - 设置最大金钱为99999&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_startmoney 99999&lt;/code&gt; - 设置初始所有玩家的金钱为99999&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_afterroundmoney 99999&lt;/code&gt; - 设置回合结束后所有玩家的金钱为99999&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_weapons_allow_typecount -1&lt;/code&gt; - 武器无限数量购买&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;玩家与服务器规则&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;mp_autoteambalance 0&lt;/code&gt; - 禁用自动平衡队伍人数&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_limitteams 10&lt;/code&gt; - 设置队伍最大人数差为10&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_solid_teammates 0&lt;/code&gt; - 使队友变为非实体状态&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_death_drop_gun 1&lt;/code&gt; - 死亡竞赛/军备竞赛玩家死亡时掉落武器&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_damage_headshot_only 1&lt;/code&gt; - 设置只有命中头部伤害有效&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_friendlyfire 0&lt;/code&gt; - 关闭友军伤害&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_respawn_on_death_t 1&lt;/code&gt; - 设置T阵营死亡后立即复生&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;mp_respawn_on_death_ct 1&lt;/code&gt; - 设置CT阵营死亡后立即复生&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;物品&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;give weapon_healthshot&lt;/code&gt; - 获得治疗针&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;键位绑定&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;bind &quot;F5&quot; thirdperson&lt;/code&gt; - 绑定第三人称到&quot;F5&quot;键&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;bind &quot;F6&quot; firstperson&lt;/code&gt; - 绑定第一人称到&quot;F6&quot;键&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;bind &quot;F7&quot; noclip&lt;/code&gt; - 绑定飞行穿墙到&quot;F7&quot;键&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;bind &quot;F9&quot; toggle host_timescale 1 20&lt;/code&gt; - 绑定20倍游戏速度到&quot;F9&quot;键&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;界面与视觉&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;hud_showtargetid 0&lt;/code&gt; - 瞄准时不显示玩家名称&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;cl_viewmodel_fieldofview&lt;/code&gt; - 调整持枪视角 (您没有提供数值，例如 &lt;code&gt;cl_viewmodel_fieldofview 68&lt;/code&gt;)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;声音&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;snd_musicvolume 0.5&lt;/code&gt; - 调整背景音乐大小为50%&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;连接与状态&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;status&lt;/code&gt; - 查看steamid&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;connect {steamid}&lt;/code&gt; - 使用steamid连接&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;connect {ip}&lt;/code&gt; - 使用ip连接&lt;/li&gt;
+&lt;/ul&gt;
+</content:encoded></item><item><title>人类一败涂地常用指令</title><link>https://qiuxiaoxuan.com/posts/human-fall-flat-commands/</link><guid isPermaLink="true">https://qiuxiaoxuan.com/posts/human-fall-flat-commands/</guid><description>《人类一败涂地》（Human: Fall Flat）常用控制台及快捷键指令，包括多人游戏管理、视角设置与作弊调试等。</description><pubDate>Mon, 22 Jun 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h3&gt;游戏进程与作弊指令&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;解锁全部进度：&lt;/strong&gt; &lt;code&gt;progressunlock&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;重置游戏进度：&lt;/strong&gt; &lt;code&gt;progressreset&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;自由模式：&lt;/strong&gt; &lt;code&gt;f8&lt;/code&gt; (仅限房主，且需在通关后使用)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;跳关：&lt;/strong&gt; &lt;code&gt;cp [关卡数]&lt;/code&gt; ( &lt;code&gt;cp&lt;/code&gt; 可简写为 &lt;code&gt;c&lt;/code&gt; ) (仅限房主)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;跳到冰雪豪宅：&lt;/strong&gt; &lt;code&gt;l 12 0&lt;/code&gt; ( &lt;code&gt;level&lt;/code&gt; 可简写为 &lt;code&gt;l&lt;/code&gt; )&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;爬墙模式：&lt;/strong&gt; &lt;code&gt;climbcheat&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;漂浮模式：&lt;/strong&gt; &lt;code&gt;throwcheat&lt;/code&gt; (仅限房主)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;视角与画面设置&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;切换第一/第三人称：&lt;/strong&gt; &lt;code&gt;fps&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;设置镜头广角度：&lt;/strong&gt; &lt;code&gt;fov [数值]&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;开启/关闭HDR：&lt;/strong&gt; &lt;code&gt;hdr&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;设置镜头稳定距离：&lt;/strong&gt; &lt;code&gt;smooth [数值]&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;扩大视野/视距：&lt;/strong&gt; &lt;code&gt;]&lt;/code&gt; (右方括号键)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;缩小视野/视距：&lt;/strong&gt; &lt;code&gt;[&lt;/code&gt; (左方括号键，最小为第一人称)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;增加迷雾：&lt;/strong&gt; &lt;code&gt;.&lt;/code&gt; (句号键)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;减少迷雾：&lt;/strong&gt; &lt;code&gt;,&lt;/code&gt; (逗号键)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;调试与特殊功能 (多为单机)&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;时间变慢2倍：&lt;/strong&gt; &lt;code&gt;Ctrl&lt;/code&gt; + &lt;code&gt;Shift&lt;/code&gt; + &lt;code&gt;T&lt;/code&gt; (仅单机)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;冻结游戏画面：&lt;/strong&gt; &lt;code&gt;F6&lt;/code&gt; (仅单机)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;逐帧视频捕捉：&lt;/strong&gt; &lt;code&gt;Ctrl&lt;/code&gt; + &lt;code&gt;Shift&lt;/code&gt; + &lt;code&gt;R&lt;/code&gt; (仅单机)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;基础操作与按键&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;打字聊天：&lt;/strong&gt; &lt;code&gt;T&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;装死/重置：&lt;/strong&gt; &lt;code&gt;Y&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;查看玩家名称 (准星所指)：&lt;/strong&gt; &lt;code&gt;V&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;查看玩家列表 (编号 and 名字)：&lt;/strong&gt; &lt;code&gt;Tab&lt;/code&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;多人游戏管理 (仅房主)&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;踢出玩家：&lt;/strong&gt; &lt;code&gt;/kick [玩家序号]&lt;/code&gt; (序号通过 &lt;code&gt;Tab&lt;/code&gt; 键查看)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;禁言玩家：&lt;/strong&gt; &lt;code&gt;/mute [玩家序号]&lt;/code&gt; (序号通过 &lt;code&gt;Tab&lt;/code&gt; 键查看)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;控制台设置&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;更改控制台字体大小：&lt;/strong&gt; &lt;code&gt;&amp;lt;size=字体大小&amp;gt;&lt;/code&gt; (例如: &lt;code&gt;&amp;lt;size=20&amp;gt;&lt;/code&gt;)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;更改控制台字体颜色：&lt;/strong&gt; &lt;code&gt;&amp;lt;size=字体颜色&amp;gt;&lt;/code&gt; (例如: &lt;code&gt;&amp;lt;size=red&amp;gt;&lt;/code&gt;)&lt;/li&gt;
+&lt;/ul&gt;
+</content:encoded></item><item><title>家庭电脑开启 IPv6 完整教程</title><link>https://qiuxiaoxuan.com/posts/home-computer-enable-ipv6/</link><guid isPermaLink="true">https://qiuxiaoxuan.com/posts/home-computer-enable-ipv6/</guid><description>一步步教你如何为家庭网络和电脑开启 IPv6 支持，享受更快的直连体验。</description><pubDate>Mon, 22 Jun 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h1&gt;家庭电脑开启 IPv6 完整教程&lt;/h1&gt;
+&lt;p&gt;如今，IPv6 已经非常普及，许多宽带运营商默认都支持 IPv6。开启 IPv6 不仅能获得公网 IP，方便进行远程访问、NAS 部署，还能在某些网络环境下获得更低的延迟。&lt;/p&gt;
+&lt;p&gt;本文将手把手带你从&lt;strong&gt;光猫&lt;/strong&gt;、&lt;strong&gt;路由器&lt;/strong&gt;到&lt;strong&gt;电脑网卡&lt;/strong&gt;一步步排查并开启 IPv6。&lt;/p&gt;
+&lt;hr /&gt;
+&lt;h2&gt;第一步：确认光猫是否处于桥接模式（关键）&lt;/h2&gt;
+&lt;p&gt;家庭网络能否顺利获取 IPv6，光猫的设置至关重要。&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;光猫拨号（不推荐）&lt;/strong&gt;：如果你的路由器是动态 IP 上网，说明光猫在进行路由拨号。这种情况下，需要登录光猫后台（通常是 &lt;code&gt;192.168.1.1&lt;/code&gt;），在宽带设置里开启 IPv6，并开启下发。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;光猫桥接 + 路由器拨号（推荐）&lt;/strong&gt;：这是最稳定的方案。如果你不会改桥接，可以拨打宽带运营商客服电话（联通/电信/移动），要求客服将光猫改为&lt;strong&gt;桥接模式&lt;/strong&gt;。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;hr /&gt;
+&lt;h2&gt;第二步：在路由器中开启 IPv6&lt;/h2&gt;
+&lt;p&gt;光猫改为桥接后，登录你的路由器管理后台（例如华硕、小米、TP-Link 等）：&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;找到 &lt;strong&gt;IPv6&lt;/strong&gt; 或 &lt;strong&gt;IPv6 设置&lt;/strong&gt; 选项（通常在高级设置或 WAN 口设置中）。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;开启 IPv6&lt;/strong&gt; 开关。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;连接类型 / 上网方式&lt;/strong&gt; 选择：&lt;strong&gt;Native&lt;/strong&gt;（或 &lt;strong&gt;宽带拨号/DHCPv6&lt;/strong&gt;）。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;IPv6 地址获取方式&lt;/strong&gt; 选择：&lt;strong&gt;Auto&lt;/strong&gt; 或 &lt;strong&gt;DHCPv6&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;DNS 获取方式&lt;/strong&gt; 选择：&lt;strong&gt;自动获取&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;保存并重启路由器。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;hr /&gt;
+&lt;h2&gt;第三步：在电脑上开启 IPv6 协议&lt;/h2&gt;
+&lt;p&gt;以 Windows 11 系统为例：&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;按下快捷键 &lt;code&gt;Win + i&lt;/code&gt; 打开&lt;strong&gt;设置&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;选择 &lt;strong&gt;网络和 Internet&lt;/strong&gt; -&amp;gt; &lt;strong&gt;高级网络设置&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;点击 &lt;strong&gt;更多网络适配器选项&lt;/strong&gt;（会打开网络连接窗口）。&lt;/li&gt;
+&lt;li&gt;找到你当前连接的网卡（“以太网”或“WLAN”），右键选择 &lt;strong&gt;属性&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;在列表中找到 &lt;strong&gt;Internet 协议版本 6 (TCP/IPv6)&lt;/strong&gt;，&lt;strong&gt;勾选它&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;双击它，确保选择的是 &lt;strong&gt;自动获取 IPv6 地址&lt;/strong&gt; 和 &lt;strong&gt;自动获得 IPv6 DNS 服务器地址&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;点击确定保存。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;hr /&gt;
+&lt;h2&gt;第四步：验证 IPv6 是否生效&lt;/h2&gt;
+&lt;p&gt;配置完成后，你可以通过以下方式验证是否成功获取到了 IPv6 地址。&lt;/p&gt;
+&lt;h3&gt;1. 网站在线测试（最直观）&lt;/h3&gt;
+&lt;p&gt;打开浏览器，访问以下网站：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href=&quot;https://test-ipv6.com/&quot;&gt;test-ipv6.com&lt;/a&gt; —— 会自动检测并给你的 IPv6 配置打分。&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;https://ipw.cn/&quot;&gt;ipw.cn&lt;/a&gt; —— 可以直接查看你当前的 IPv6 公网地址。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;2. 本地命令行查看&lt;/h3&gt;
+&lt;ol&gt;
+&lt;li&gt;按下 &lt;code&gt;Win + R&lt;/code&gt; 输入 &lt;code&gt;cmd&lt;/code&gt; 回车打开命令行。&lt;/li&gt;
+&lt;li&gt;输入以下命令并回车：&lt;pre&gt;&lt;code&gt;ipconfig
+&lt;/code&gt;&lt;/pre&gt;
+&lt;/li&gt;
+&lt;li&gt;查看你当前网卡下是否有形如 &lt;code&gt;IPv6 地址 . . . . . . . . . . . . : 240e:...&lt;/code&gt; 或者 &lt;code&gt;2409:...&lt;/code&gt; 的公网 IPv6 地址（通常以 &lt;code&gt;240&lt;/code&gt; 开头，表示中国境内的单播公网地址）。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;hr /&gt;
+&lt;h2&gt;常见问题与排查&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Q: 为什么测试显示“未检测到 IPv6”？&lt;/strong&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;A:&lt;/strong&gt; 请检查路由器的 IPv6 状态页，看路由器是否成功获取到了 IPv6 地址。如果路由器本身就没获取到，说明光猫上游或者运营商还未开通，需要联系运营商客服。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Q: 开启 IPv6 后部分网页变慢？&lt;/strong&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;A:&lt;/strong&gt; 这可能是因为默认的运营商 IPv6 DNS 解析较慢。可以在路由器或电脑上手动设置 IPv6 DNS，例如：
+&lt;ul&gt;
+&lt;li&gt;阿里 DNS: &lt;code&gt;2400:3200::1&lt;/code&gt; 和 &lt;code&gt;2400:3200:baba::1&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;腾讯 DNS: &lt;code&gt;2402:4e00::&lt;/code&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+</content:encoded></item><item><title>电脑 NAT 类型测试与 P2P 打洞/联机游戏影响详解</title><link>https://qiuxiaoxuan.com/posts/understanding-nat-types-and-p2p-hole-punching/</link><guid isPermaLink="true">https://qiuxiaoxuan.com/posts/understanding-nat-types-and-p2p-hole-punching/</guid><description>深入科普四种 NAT 类型、如何使用工具测试本地 NAT，以及它们对联机游戏和 P2P 打洞（如 Tailscale/异地组网/联机）的影响。</description><pubDate>Mon, 22 Jun 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h1&gt;电脑 NAT 类型测试与 P2P 打洞/联机游戏影响详解&lt;/h1&gt;
+&lt;p&gt;在进行 P2P 联机游戏（如Minecraft、《幻兽帕鲁》等）、搭建异地组网（如 Tailscale、ZeroTier）、或是玩组网异地访问时，你一定经常听到 &lt;strong&gt;NAT 类型&lt;/strong&gt; 这个词。&lt;/p&gt;
+&lt;p&gt;为什么有时候联机总是失败？为什么有些人的异地组网可以直连，而你的只能走慢吞吞的服务器中转？这都跟你的 &lt;strong&gt;NAT 类型&lt;/strong&gt; 息息相关。&lt;/p&gt;
+&lt;hr /&gt;
+&lt;h2&gt;一、 什么是 NAT 类型？（四种分类）&lt;/h2&gt;
+&lt;p&gt;NAT（网络地址转换）是将你的局域网私网 IP（如 &lt;code&gt;192.168.1.100&lt;/code&gt;）转换成公网 IP 的技术。根据限制严格程度，NAT 通常分为以下四种类型（依据传统 RFC 3489 定义）：&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;NAT 类型&lt;/th&gt;
+&lt;th&gt;英文名称&lt;/th&gt;
+&lt;th&gt;俗称 / 游戏对应&lt;/th&gt;
+&lt;th&gt;解释说明&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;NAT 1&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;Full Cone NAT&lt;/td&gt;
+&lt;td&gt;&lt;strong&gt;全锥型 (Open)&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;只要内网设备发过一次包，外网任何 IP 的任何端口都可以通过映射的公网端口直接访问你。&lt;strong&gt;最适合打洞与联机。&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;NAT 2&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;Address Restricted&lt;/td&gt;
+&lt;td&gt;&lt;strong&gt;IP限制锥型 (Moderate)&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;只有你主动发送过包的&lt;strong&gt;外部 IP&lt;/strong&gt;（不限制端口）才能通过映射端口访问你。&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;NAT 3&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;Port Restricted&lt;/td&gt;
+&lt;td&gt;&lt;strong&gt;端口限制锥型 (Strict)&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;只有你主动发送过包的&lt;strong&gt;外部 IP 和特定端口&lt;/strong&gt;才能访问你。&lt;strong&gt;大部分家用路由器默认如此。&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;NAT 4&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;Symmetric NAT&lt;/td&gt;
+&lt;td&gt;&lt;strong&gt;对称型 (Symmetric)&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;每次向不同的外网目的地发包，路由器都会分配一个新的公网端口。&lt;strong&gt;打洞的噩梦，几乎无法直连。&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;hr /&gt;
+&lt;h2&gt;二、 NAT 类型对游戏与打洞的影响&lt;/h2&gt;
+&lt;p&gt;联机或者打洞的本质是双方建立 &lt;strong&gt;P2P（点对点）直连&lt;/strong&gt;。如果直连失败，就只能通过中转服务器（如游戏厂商服务器、Tailscale 的 DERP 服务器）进行流量转发，这会导致延迟暴增或限速。&lt;/p&gt;
+&lt;p&gt;不同 NAT 类型之间的双向连通性规律如下：&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;NAT 1 (Full Cone)&lt;/strong&gt;：可以与任何 NAT 类型（包括 NAT 4）成功建立 P2P 直连。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;NAT 2 / NAT 3&lt;/strong&gt;：可以与 NAT 1、NAT 2、NAT 3 成功打洞直连；但如果双方都是 NAT 3，打洞成功率会有所降低。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;NAT 4 (Symmetric)&lt;/strong&gt;：
+&lt;ul&gt;
+&lt;li&gt;与 &lt;strong&gt;NAT 1&lt;/strong&gt;：可以直连。&lt;/li&gt;
+&lt;li&gt;与 &lt;strong&gt;NAT 2 / 3&lt;/strong&gt;：打洞极难，取决于打洞协议的端口猜测算法。&lt;/li&gt;
+&lt;li&gt;与 &lt;strong&gt;NAT 4&lt;/strong&gt;：&lt;strong&gt;100% 无法直连&lt;/strong&gt;，必须走中转服务器。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ol&gt;
+&lt;blockquote&gt;
+&lt;p&gt;💡 &lt;strong&gt;总结&lt;/strong&gt;：如果你的网络是 NAT 4，你将无法与同样是 NAT 3 或 NAT 4 的玩家/节点直连，联机体验会很差。&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;hr /&gt;
+&lt;h2&gt;三、 如何测试电脑的 NAT 类型？&lt;/h2&gt;
+&lt;p&gt;在 Windows 电脑上，有几种简单的方法可以测试你当前的 NAT 类型。&lt;/p&gt;
+&lt;h3&gt;方法一：使用图形化工具 &lt;code&gt;NatTypeTester&lt;/code&gt; (最推荐)&lt;/h3&gt;
+&lt;p&gt;这是一个开源的小工具，能非常精准地测试出你的 NAT 类型：&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;前往 GitHub 下载 &lt;a href=&quot;https://github.com/HMBSbige/NatTypeTester/releases/&quot;&gt;NatTypeTester&lt;/a&gt;（或者使用 STUN 测试工具）。&lt;/li&gt;
+&lt;li&gt;打开软件，点击 &lt;strong&gt;Test&lt;/strong&gt; 按钮。&lt;/li&gt;
+&lt;li&gt;软件会向多个 STUN 服务器发送测试包，最后输出你的 NAT 类型（例如 &lt;code&gt;Full Cone&lt;/code&gt;、&lt;code&gt;Symmetric&lt;/code&gt; 等）。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h3&gt;方法二：使用 Python 或命令行工具测试&lt;/h3&gt;
+&lt;p&gt;如果你安装了 Python，可以通过以下简单命令快速测试：&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;pip install pystun3
+pystun3
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;运行后命令行会输出类似下面的结果：&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;NAT Type: Full Cone
+External IP: 112.x.x.x
+External Port: 54321
+&lt;/code&gt;&lt;/pre&gt;
+&lt;hr /&gt;
+&lt;h2&gt;四、 如何优化和改善 NAT 类型？&lt;/h2&gt;
+&lt;p&gt;如果你的测试结果是 NAT 3 或 NAT 4，可以通过以下手段进行优化，争取提升到 NAT 1 或 NAT 2：&lt;/p&gt;
+&lt;h3&gt;1. 开启 UPnP（通用即插即用）&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;登录路由器后台，在“高级设置”或“WAN口设置”中找到 &lt;strong&gt;UPnP&lt;/strong&gt;，将其&lt;strong&gt;开启&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;UPnP 允许电脑程序（如游戏、BT下载器）自动在路由器上申请端口映射，能有效改善 NAT 限制。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;2. 开启 DMZ 主机&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;如果你只在一台电脑上玩游戏，可以在路由器后台将该电脑的内网 IP 设置为 &lt;strong&gt;DMZ 主机&lt;/strong&gt;。&lt;/li&gt;
+&lt;li&gt;这相当于把这台电脑的所有端口完全暴露给公网（等同于把这台电脑置于 NAT 1），但注意这会稍微降低电脑的安全性。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;3. 光猫改桥接 + 路由器拨号&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;很多双重 NAT（光猫拨号 + 路由器又拨号一级）会导致 NAT 类型降级为 NAT 4。&lt;/li&gt;
+&lt;li&gt;改为光猫桥接、由路由器进行 PPPoE 拨号，可以减少一层 NAT 转换，直接将 NAT 类型提升至 NAT 1 或 NAT 2。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;4. 联系宽带运营商提供“公网 IP”（此方法不推荐，本人于湖北电信申请多次未果）&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;拨打运营商客服电话（如电信 10000），并告知“家里要装监控/NAS，需要公网 IP”。&lt;/li&gt;
+&lt;li&gt;只要客服帮你改成公网 IP，配合路由器拨号和 UPnP，你的 NAT 类型就会瞬间变为 &lt;strong&gt;NAT 1 (Full Cone)&lt;/strong&gt;。&lt;/li&gt;
+&lt;/ul&gt;
+</content:encoded></item></channel></rss>
